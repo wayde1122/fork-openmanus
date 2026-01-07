@@ -23,23 +23,24 @@ daytona_config = DaytonaConfig(
     target=daytona_settings.daytona_target,
 )
 
+# If没有配置 API Key，则跳过实例化，让下游在真正需要时再报清晰错误
+daytona = None
 if daytona_config.api_key:
     logger.info("Daytona API key configured successfully")
-else:
-    logger.warning("No Daytona API key found in environment variables")
+    if daytona_config.server_url:
+        logger.info(f"Daytona server URL set to: {daytona_config.server_url}")
+    else:
+        logger.warning("No Daytona server URL found in environment variables")
 
-if daytona_config.server_url:
-    logger.info(f"Daytona server URL set to: {daytona_config.server_url}")
-else:
-    logger.warning("No Daytona server URL found in environment variables")
+    if daytona_config.target:
+        logger.info(f"Daytona target set to: {daytona_config.target}")
+    else:
+        logger.warning("No Daytona target found in environment variables")
 
-if daytona_config.target:
-    logger.info(f"Daytona target set to: {daytona_config.target}")
+    daytona = Daytona(daytona_config)
+    logger.info("Daytona client initialized")
 else:
-    logger.warning("No Daytona target found in environment variables")
-
-daytona = Daytona(daytona_config)
-logger.info("Daytona client initialized")
+    logger.warning("No Daytona API key found; Daytona sandbox features are disabled")
 
 
 async def get_or_start_sandbox(sandbox_id: str):
@@ -102,6 +103,9 @@ def start_supervisord_session(sandbox: Sandbox):
 def create_sandbox(password: str, project_id: str = None):
     """Create a new sandbox with all required services configured and running."""
 
+    if daytona is None:
+        raise RuntimeError("Daytona 未配置 API key，无法创建 sandbox")
+
     logger.info("Creating new Daytona sandbox environment")
     logger.info("Configuring sandbox with browser-use image and environment variables")
 
@@ -150,6 +154,9 @@ def create_sandbox(password: str, project_id: str = None):
 async def delete_sandbox(sandbox_id: str):
     """Delete a sandbox by its ID."""
     logger.info(f"Deleting sandbox with ID: {sandbox_id}")
+
+    if daytona is None:
+        raise RuntimeError("Daytona 未配置 API key，无法删除 sandbox")
 
     try:
         # Get the sandbox

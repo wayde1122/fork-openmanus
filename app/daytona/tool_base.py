@@ -19,7 +19,7 @@ daytona_config = DaytonaConfig(
     server_url=daytona_settings.daytona_server_url,
     target=daytona_settings.daytona_target,
 )
-daytona = Daytona(daytona_config)
+daytona = Daytona(daytona_config) if daytona_config.api_key else None
 
 
 @dataclass
@@ -70,6 +70,9 @@ class SandboxToolsBase(BaseTool):
 
     async def _ensure_sandbox(self) -> Sandbox:
         """Ensure we have a valid sandbox instance, retrieving it from the project if needed."""
+        if daytona is None:
+            raise RuntimeError("Daytona 未配置 API key，sandbox 功能不可用")
+
         if self._sandbox is None:
             # Get or start the sandbox
             try:
